@@ -1,1 +1,603 @@
-hola
+<div class="LineaTiempoBoda1"
+     data-title="Los momentos de nuestro gran día"
+     data-countdown-text-1="En sus marcas"
+     data-countdown-text-2="Listos"
+     data-countdown-text-3="¡Desliza!"
+     data-events='[
+       {"time": "13:00", "name": "Boda Católica", "image": "https://nuestrodia.posdata.me/wp-content/uploads/2025/09/Boda-Catolica.png", "alt": "Icono de iglesia para boda católica"},
+       {"time": "16:30", "name": "Ceremonia Civil", "image": "https://nuestrodia.posdata.me/wp-content/uploads/2025/09/Ceremonia-Civil.png", "alt": "Icono de anillos para ceremonia civil"},
+       {"time": "17:00", "name": "Rito Maya", "image": "https://nuestrodia.posdata.me/wp-content/uploads/2025/09/Rito-Maya.png", "alt": "Icono de sol para rito maya"},
+       {"time": "18:00", "name": "Recepción", "image": "https://nuestrodia.posdata.me/wp-content/uploads/2025/09/recepcion.png", "alt": "Icono de copas brindando para la recepción"},
+       {"time": "18:30", "name": "Primer Baile", "image": "https://nuestrodia.posdata.me/wp-content/uploads/2025/09/a.png", "alt": "Icono de pareja bailando"},
+       {"time": "19:00", "name": "Corte del Pastel", "image": "https://nuestrodia.posdata.me/wp-content/uploads/2025/09/Corte-de-pastel.png", "alt": "Icono de pastel de bodas"},
+       {"time": "20:00", "name": "¡Fiesta!", "image": "https://nuestrodia.posdata.me/wp-content/uploads/2025/09/Fiesta.png", "alt": "Icono de bola disco para la fiesta"}
+     ]'
+     data-theme='{"primary":"#d85c8a","secondary":"#e8926f","accent":"#f4a86d"}'
+     data-fonts='{"serif":"Cormorant Garamond","sans":"Montserrat","links":["https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=Montserrat:wght@300;400;500&display=swap"]}'
+     data-scroll-height="600vh">
+
+    <style>
+        .LineaTiempoBoda1 * { margin: 0; padding: 0; box-sizing: border-box; }
+        .LineaTiempoBoda1 {
+            --LTB-primary: #d85c8a;
+            --LTB-secondary: #e8926f;
+            --LTB-accent: #f4a86d;
+            --LTB-serif: 'Cormorant Garamond', serif;
+            --LTB-sans: 'Montserrat', sans-serif;
+            position: relative;
+            width: 100%;
+            visibility: hidden; /* Ocultar hasta que el script esté listo */
+        }
+        .LineaTiempoBoda1.LTB-ready {
+            visibility: visible;
+        }
+        .LTB-intro {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 500;
+            opacity: 1;
+            transition: opacity 0.6s ease;
+            pointer-events: none;
+            background: #fff;
+        }
+        .LTB-viewport {
+            position: sticky;
+            top: 0;
+            width: 100%;
+            height: 100vh;
+            overflow: hidden;
+        }
+        .LTB-FondoInteractivo {
+            position: absolute;
+            inset: 0;
+            background: transparent;
+            z-index: 0;
+        }
+        .LTB-intro.hide { opacity: 0; }
+        .LTB-intro-text {
+            position: absolute;
+            font-family: var(--LTB-serif);
+            font-size: clamp(1.76rem, 4vw, 3.04rem);
+            font-weight: 600;
+            letter-spacing: 2px;
+            color: var(--LTB-primary);
+            text-align: center;
+            opacity: 0;
+            visibility: hidden;
+        }
+        .LTB-Estadio {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 0 1rem;
+            z-index: 10;
+        }
+        .LTB-auxiliar {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            will-change: transform;
+        }
+        .LTB-title {
+            font-family: var(--LTB-serif);
+            font-size: clamp(2.24rem, 4.8vw, 3.6rem);
+            color: var(--LTB-primary);
+            font-weight: 600;
+            letter-spacing: 3px;
+            text-align: center;
+            opacity: 0;
+            visibility: hidden;
+            position: absolute;
+            top: clamp(20px, 5vh, 50px);
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 100;
+        }
+        .LTB-camera {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform-style: preserve-3d;
+            will-change: transform;
+            width: 1200px; 
+            height: 100%;
+        }
+        .LTB-timeline {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            padding: 5vh 0;
+            min-height: 50vh;
+        }
+        .LTB-timeline::before {
+            content: '';
+            position: absolute;
+            opacity: 0;
+            transition: opacity 0.8s ease;
+            top: 50%;
+            left: 2%;
+            width: 96%;
+            height: max(2px, 0.4vmin);
+            background: linear-gradient(90deg, var(--LTB-primary), var(--LTB-secondary), var(--LTB-accent));
+            transform: translateY(-50%);
+            box-shadow: 0 0 20px rgba(216, 92, 138, 0.5);
+        }
+        .LTB-timeline.show-line::before { opacity: 1; }
+        .LTB-item {
+            opacity: 0;
+            visibility: hidden;
+            position: absolute;
+            max-width: 150px;
+            transform: translateX(-50%);
+            text-align: center;
+        }
+        .LTB-item:nth-child(odd) {
+            top: 50%;
+            padding-top: max(20px, 4vh);
+        }
+        .LTB-item:nth-child(even) {
+            bottom: 50%;
+            padding-bottom: max(20px, 4vh);
+        }
+        .LTB-wrapper {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .LTB-item:nth-child(even) .LTB-wrapper {
+            flex-direction: column-reverse;
+        }
+        .LTB-wrapper::before {
+            content: '';
+            position: absolute;
+            width: max(2px, 0.4vmin);
+            height: max(20px, 4vh);
+            background-color: var(--LTB-primary);
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        .LTB-item:nth-child(odd) .LTB-wrapper::before {
+            bottom: 100%;
+        }
+        .LTB-item:nth-child(even) .LTB-wrapper::before {
+            top: 100%;
+        }
+        .LTB-sphere {
+            border-radius: 50%;
+            overflow: hidden;
+            border: max(2px, 0.6vmin) solid var(--LTB-primary);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            box-shadow: 0 10px 40px rgba(216, 92, 138, 0.3);
+            position: relative;
+            transition: backdrop-filter 0.3s, box-shadow 0.3s;
+            width: clamp(80px, 10vw, 140px);
+            height: clamp(80px, 10vw, 140px);
+        }
+        .LTB-sphere img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .LTB-sphere .icon {
+            font-size: 2em;
+            opacity: 0.95;
+            color: var(--LTB-primary);
+        }
+        .LTB-info {
+            font-family: var(--LTB-sans);
+            color: #5A5A5A;
+            transition: color 0.6s;
+            margin: 1rem 0;
+        }
+        .LTB-time {
+            font-family: var(--LTB-serif);
+            font-weight: 600;
+            letter-spacing: 2px;
+            font-size: 1.12em;
+            margin-bottom: 4px;
+        }
+        .LTB-name {
+            font-weight: 400;
+            letter-spacing: 0.5px;
+            line-height: 1.3;
+            font-size: 0.8em;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation: none !important; transition: none !important; }
+        }
+    </style>
+    
+    <div class="LTB-intro">
+        <div class="LTB-intro-text"></div>
+        <div class="LTB-intro-text"></div>
+        <div class="LTB-intro-text"></div>
+    </div>
+
+    <div class="LTB-viewport">
+        <div class="LTB-FondoInteractivo"></div>
+        
+        <div class="LTB-Estadio">
+            <div class="LTB-auxiliar">
+                <p class="LTB-title"></p>
+                <div class="LTB-camera">
+                    <div class="LTB-timeline"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    try {
+        class WeddingTimeline {
+            constructor(element) {
+                if (!element) return;
+                this.root = element;
+                this.init();
+            }
+
+            init() {
+                this.parseConfig();
+                this.queryElements();
+                
+                if (this.config.events.length === 0) {
+                    this.root.style.display = 'none';
+                    return;
+                }
+
+                this.applyStyling();
+                this.renderContent();
+                
+                if (this.state.reducedMotion) {
+                    this.showFinalState();
+                } else {
+                    this.initObserver();
+                }
+
+                this.handleResize = this.handleResize.bind(this);
+                window.addEventListener("resize", this.handleResize, { passive: true });
+            }
+
+            parseConfig() {
+                this.config = {
+                    title: this.root.dataset.title || 'Nuestro Gran Día',
+                    texts: [
+                        this.root.dataset.countdownText1 || 'En sus marcas',
+                        this.root.dataset.countdownText2 || 'Listos',
+                        this.root.dataset.countdownText3 || '¡Desliza!'
+                    ],
+                    events: JSON.parse(this.root.dataset.events || '[]'),
+                    theme: JSON.parse(this.root.dataset.theme || '{}'),
+                    fonts: JSON.parse(this.root.dataset.fonts || '{}'),
+                    scrollHeight: this.root.dataset.scrollHeight || '600vh'
+                };
+                
+                this.state = {
+                    animationStarted: false,
+                    gsapReady: false,
+                    mainTimeline: null,
+                    reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+                };
+            }
+
+            queryElements() {
+                this.els = {
+                    bg: this.root.querySelector('.LTB-FondoInteractivo'),
+                    intro: this.root.querySelector('.LTB-intro'),
+                    introTexts: this.root.querySelectorAll('.LTB-intro-text'),
+                    title: this.root.querySelector('.LTB-title'),
+                    camera: this.root.querySelector('.LTB-camera'),
+                    timeline: this.root.querySelector('.LTB-timeline'),
+                    auxiliar: this.root.querySelector('.LTB-auxiliar')
+                };
+            }
+
+            applyStyling() {
+                if (this.config.theme.primary) this.root.style.setProperty('--LTB-primary', this.config.theme.primary);
+                if (this.config.theme.secondary) this.root.style.setProperty('--LTB-secondary', this.config.theme.secondary);
+                if (this.config.theme.accent) this.root.style.setProperty('--LTB-accent', this.config.theme.accent);
+                this.root.style.height = this.config.scrollHeight;
+
+                if (this.config.fonts.links?.length > 0) {
+                    this.config.fonts.links.forEach(link => {
+                        if (!document.querySelector(`link[href="${link}"]`)) {
+                            const l = document.createElement('link');
+                            l.rel = 'stylesheet'; l.href = link;
+                            document.head.appendChild(l);
+                        }
+                    });
+                }
+            }
+
+            renderContent() {
+                this.els.title.textContent = this.config.title;
+                this.els.introTexts.forEach((el, i) => { el.textContent = this.config.texts[i] || ''; });
+                
+                this.els.timeline.innerHTML = this.config.events.map(e => {
+                    const altText = e.alt || e.name.replace(/<br>/g, ' ');
+                    const imageHTML = `<img src="${e.image}" alt="${altText}" loading="lazy" decoding="async" onerror="this.parentElement.innerHTML = '<span class=\\'icon\\'>${e.icon || '🎉'}</span>';">`;
+                    const content = e.image ? imageHTML : `<span class="icon">${e.icon || '🎉'}</span>`;
+                    
+                    return `
+                        <div class="LTB-item">
+                            <div class="LTB-wrapper">
+                                <div class="LTB-sphere">${content}</div>
+                                <div class="LTB-info">
+                                    <div class="LTB-time">${e.time}</div>
+                                    <div class="LTB-name">${e.name}</div>
+                                </div>
+                            </div>
+                        </div>`;
+                }).join('');
+                
+                const numEvents = this.config.events.length;
+                if (numEvents > 0) {
+                    const styleId = `ltb-dynamic-styles-${[...this.root.classList].join('-')}`;
+                    let styleSheet = this.root.querySelector(`#${styleId}`);
+                    if (!styleSheet) {
+                        styleSheet = document.createElement("style");
+                        styleSheet.id = styleId;
+                        this.root.appendChild(styleSheet);
+                    }
+                    styleSheet.innerText = `.${this.root.className.replace(/ /g, '.')} .LTB-item { width: calc(100% / ${numEvents} - 2vw); }`;
+                }
+            }
+            
+            loadScript(src) {
+                return new Promise((resolve, reject) => {
+                    const existing = document.querySelector(`script[src="${src}"]`);
+                    if(existing) return resolve();
+                    const s = document.createElement('script');
+                    s.src = src; s.async = true;
+                    s.onload = resolve; s.onerror = reject;
+                    document.head.appendChild(s);
+                });
+            }
+
+            loadGSAP() {
+                if (window.gsap && window.ScrollTrigger) return Promise.resolve();
+                return Promise.all([
+                    this.loadScript('https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js'),
+                    this.loadScript('https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js')
+                ]);
+            }
+            
+            runIntroAnimation() {
+                const gsap = window.gsap;
+                const origOverflow = document.body.style.overflow;
+                
+                const introTl = gsap.timeline({
+                    onStart: () => { document.body.style.overflow = 'hidden'; },
+                    onComplete: () => {
+                        document.body.style.overflow = origOverflow;
+                        this.els.intro.classList.add('hide');
+                        gsap.delayedCall(0.1, () => {
+                            if(window.ScrollTrigger) { window.ScrollTrigger.refresh(); }
+                            this.initScrollAnimation();
+                        });
+                    }
+                });
+                
+                // --- CAMBIO: Se usa opacity y visibility en lugar de autoAlpha ---
+                const animateText = (el) => {
+                    introTl.to(el, { opacity: 1, visibility: 'visible', duration: 0.8, ease: 'power2.out' })
+                           .to(el, { opacity: 0, visibility: 'hidden', duration: 0.5, ease: 'power2.in', delay: 0.7 });
+                };
+
+                animateText(this.els.introTexts[0]);
+                animateText(this.els.introTexts[1]);
+
+                // Animación para el último texto
+                introTl.to(this.els.introTexts[2], { opacity: 1, visibility: 'visible', duration: 1.1, ease: 'power2.out' })
+                       .to({}, { duration: 1.2 });
+            }
+
+            initScrollAnimation() {
+                const gsap = window.gsap;
+                gsap.registerPlugin(ScrollTrigger);
+                this.setupDesktopAnimation();
+            }
+
+            setupDesktopAnimation() {
+                const gsap = window.gsap;
+
+                this.positionDesktopItems();
+                const positions = this.calculatePositions();
+                const items = Array.from(this.root.querySelectorAll('.LTB-item'));
+                const infos = items.map(item => item.querySelector('.LTB-info'));
+
+                const primaryColor = getComputedStyle(this.root).getPropertyValue('--LTB-primary').trim();
+                const bgTargetColor = gsap.utils.splitColor(primaryColor);
+
+                gsap.set(this.els.camera, { xPercent: -50, yPercent: -50, scale: 0.5 });
+                // --- CAMBIO: Se establece el estado inicial con opacity y visibility ---
+                gsap.set(items, { opacity: 0, visibility: 'hidden' });
+
+                this.state.mainTimeline = gsap.timeline({
+                    scrollTrigger: {
+                        trigger: this.root,
+                        start: "top top",
+                        end: "bottom bottom",
+                        scrub: 1,
+                        invalidateOnRefresh: true, 
+                        onUpdate: self => {
+                            const p = self.progress;
+                            const bgP = Math.min(p * 1.5, 1);
+                            this.els.bg.style.background = `rgba(${bgTargetColor[0]}, ${bgTargetColor[1]}, ${bgTargetColor[2]}, ${bgP * 0.4})`;
+                        }
+                    },
+                    defaults: { ease: 'none' }
+                });
+                
+                this.state.mainTimeline
+                    .add(() => this.els.timeline.classList.add('show-line'))
+                    .to(this.els.camera, { scale: 1, duration: 0.8 }, 0)
+                    .to(infos, { color: '#FFFFFF', duration: 2 }, 0.3)
+                    // --- CAMBIO: Se anima a visible el primer item ---
+                    .to(items[0], { opacity: 1, visibility: 'visible', duration: 0.6 }, 0.5);
+
+                positions.forEach((pos, i) => {
+                    const isFirst = i === 0;
+                    const isLast = i === positions.length - 1;
+
+                    this.state.mainTimeline
+                        .to(this.els.camera, { 
+                            x: pos.x, y: pos.y, scale: 1.3, 
+                            duration: 1.5
+                        }, isFirst ? "+=1" : "+=0");
+                    
+                    if (items[i + 1]) {
+                        // --- CAMBIO: Se anima a visible el siguiente item ---
+                        this.state.mainTimeline.to(items[i + 1], { opacity: 1, visibility: 'visible', duration: 0.6 }, "-=0.8");
+                    }
+
+                    if (!isLast) {
+                        this.state.mainTimeline.to({}, { duration: 1.0 });
+                    }
+                });
+
+                this.state.mainTimeline
+                    .to(this.els.camera, { scale: 0.6, x: 0, y: 0, duration: 2 })
+                    // --- CAMBIO: Se anima a visible el título ---
+                    .to(this.els.title, { opacity: 1, visibility: 'visible', color: '#FFFFFF', duration: 1.5 }, "-=1.5")
+                    .to(this.els.auxiliar, { yPercent: 5, duration: 0.6 }, "-=0.5")
+                    .to(this.els.auxiliar, { yPercent: 10, duration: 0.6 });
+            }
+
+            showFinalState() {
+                this.root.classList.add('LTB-ready');
+                this.els.intro.classList.add('hide');
+                this.els.timeline.classList.add('show-line');
+                
+                if (window.gsap) {
+                   const primaryColor = getComputedStyle(this.root).getPropertyValue('--LTB-primary').trim();
+                   const bgTargetColor = gsap.utils.splitColor(primaryColor);
+                   this.els.bg.style.background = `rgba(${bgTargetColor[0]}, ${bgTargetColor[1]}, ${bgTargetColor[2]}, 0.4)`;
+                }
+                
+                this.positionDesktopItems();
+                
+                this.root.querySelectorAll('.LTB-item').forEach(item => {
+                    item.style.opacity = '1';
+                    item.style.visibility = 'visible';
+                });
+                this.root.querySelectorAll('.LTB-info').forEach(info => info.style.color = '#FFFFFF');
+                
+                const finalScale = 0.6;
+                this.els.camera.style.transform = `translate(-50%, -50%) scale(${finalScale})`;
+                if (this.els.auxiliar) {
+                    this.els.auxiliar.style.transform = 'translateY(10%)';
+                }
+                if (this.els.title) {
+                    this.els.title.style.opacity = '1';
+                    this.els.title.style.visibility = 'visible';
+                    this.els.title.style.color = '#FFFFFF';
+                }
+            }
+            
+            initObserver() {
+                const observer = new IntersectionObserver((entries) => {
+                    entries.forEach(entry => {
+                        if (entry.isIntersecting && !this.state.animationStarted) {
+                            this.state.animationStarted = true;
+                            this.root.classList.add('LTB-ready');
+                            observer.disconnect();
+
+                            this.loadGSAP().then(() => {
+                                this.state.gsapReady = true;
+                                this.runIntroAnimation();
+                            }).catch((e) => {
+                                console.error("Error al cargar GSAP, mostrando estado final.", e);
+                                this.showFinalState();
+                            });
+
+                            document.fonts.ready.then(() => {
+                                if (window.ScrollTrigger) {
+                                    ScrollTrigger.refresh();
+                                }
+                            }).catch(e => console.warn("No se pudieron cargar las fuentes a tiempo, puede haber un reajuste visual.", e));
+                        }
+                    });
+                }, { threshold: 0.1 });
+                observer.observe(this.root);
+            }
+            
+            positionDesktopItems() {
+                const items = this.root.querySelectorAll('.LTB-item');
+                const n = items.length;
+                if (n === 0) return;
+                items.forEach((item, i) => {
+                    const pos = (100 / (n * 2)) * (i * 2 + 1);
+                    item.style.left = `${pos}%`;
+                });
+            }
+            
+            calculatePositions() {
+                const items = this.root.querySelectorAll('.LTB-item');
+                // --- CAMBIO: Usar opacity/visibility para los cálculos ---
+                gsap.set(items, { opacity: 1, visibility: 'visible' });
+                
+                const camBounds = this.els.camera.getBoundingClientRect();
+                const positions = Array.from(items).map(item => {
+                    const iBounds = item.getBoundingClientRect();
+                    return {
+                        x: (camBounds.width / 2) - (iBounds.left - camBounds.left + iBounds.width / 2),
+                        y: (camBounds.height / 2) - (iBounds.top - camBounds.top + iBounds.height / 2)
+                    };
+                });
+                
+                gsap.set(items, { opacity: 0, visibility: 'hidden' });
+                return positions;
+            }
+
+            handleResize() {
+                if(this.resizeTimeout) clearTimeout(this.resizeTimeout);
+                this.resizeTimeout = setTimeout(() => {
+                    if(window.ScrollTrigger) {
+                        window.ScrollTrigger.refresh();
+                    }
+                }, 250);
+            }
+            
+            destroy() {
+                window.removeEventListener("resize", this.handleResize);
+                if (this.state.mainTimeline) {
+                    this.state.mainTimeline.kill();
+                }
+            }
+        }
+
+        document.querySelectorAll('.LineaTiempoBoda1').forEach(el => {
+            if (!el.dataset.timelineInitialized) {
+                el.dataset.timelineInitialized = 'true';
+                new WeddingTimeline(el);
+            }
+        });
+
+    } catch (e) {
+        console.error("Error al inicializar la línea de tiempo de la boda:", e);
+        const el = document.querySelector('.LineaTiempoBoda1');
+        if (el) el.style.visibility = 'visible';
+    }
+    </script>
+</div>
+
