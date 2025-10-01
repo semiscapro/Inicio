@@ -222,6 +222,94 @@
             font-size: 0.8em;
         }
 
+        @media (max-width: 768px) {
+            .LineaTiempoBoda1 {
+                height: auto;
+            }
+            .LineaTiempoBoda1 .LTB-intro {
+                display: none;
+            }
+            .LineaTiempoBoda1 .LTB-viewport {
+                position: relative;
+                height: auto;
+            }
+            .LineaTiempoBoda1 .LTB-FondoInteractivo {
+                display: none;
+            }
+            .LineaTiempoBoda1 .LTB-Estadio {
+                position: relative;
+                padding: 3rem 1.5rem;
+                align-items: stretch;
+            }
+            .LineaTiempoBoda1 .LTB-auxiliar {
+                transform: none !important;
+                align-items: stretch;
+            }
+            .LineaTiempoBoda1 .LTB-camera {
+                position: relative;
+                top: auto;
+                left: auto;
+                width: 100%;
+                height: auto;
+                transform: none !important;
+            }
+            .LineaTiempoBoda1 .LTB-timeline {
+                display: flex;
+                flex-direction: column;
+                gap: 1.5rem;
+                padding: 0;
+                min-height: unset;
+            }
+            .LineaTiempoBoda1 .LTB-timeline::before {
+                display: none;
+            }
+            .LineaTiempoBoda1 .LTB-title {
+                position: relative;
+                top: auto;
+                left: auto;
+                transform: none;
+                margin-bottom: 2rem;
+                opacity: 1 !important;
+                visibility: visible !important;
+                color: var(--LTB-primary);
+                text-align: center;
+            }
+            .LineaTiempoBoda1 .LTB-item {
+                position: relative;
+                max-width: none;
+                width: 100% !important;
+                opacity: 1 !important;
+                visibility: visible !important;
+                transform: none !important;
+            }
+            .LineaTiempoBoda1 .LTB-wrapper {
+                flex-direction: row;
+                justify-content: flex-start;
+                gap: 1rem;
+            }
+            .LineaTiempoBoda1 .LTB-item:nth-child(even) .LTB-wrapper {
+                flex-direction: row;
+            }
+            .LineaTiempoBoda1 .LTB-wrapper::before {
+                display: none;
+            }
+            .LineaTiempoBoda1 .LTB-sphere {
+                width: clamp(70px, 22vw, 110px);
+                height: clamp(70px, 22vw, 110px);
+                flex-shrink: 0;
+            }
+            .LineaTiempoBoda1 .LTB-info {
+                text-align: left;
+                margin: 0;
+            }
+            .LineaTiempoBoda1 .LTB-time {
+                font-size: 1rem;
+            }
+            .LineaTiempoBoda1 .LTB-name {
+                font-size: 0.95rem;
+            }
+        }
+
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { animation: none !important; transition: none !important; }
         }
@@ -252,6 +340,9 @@
             constructor(element) {
                 if (!element) return;
                 this.root = element;
+                this.mediaQuery = null;
+                this.handleMediaChange = null;
+                this.intersectionObserver = null;
                 this.init();
             }
 
@@ -266,8 +357,12 @@
 
                 this.applyStyling();
                 this.renderContent();
-                
-                if (this.state.reducedMotion) {
+
+                this.setupMediaQuery();
+
+                if (this.state.isMobileView) {
+                    this.activateMobileMode();
+                } else if (this.state.reducedMotion) {
                     this.showFinalState();
                 } else {
                     this.initObserver();
@@ -295,7 +390,8 @@
                     animationStarted: false,
                     gsapReady: false,
                     mainTimeline: null,
-                    reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+                    reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+                    isMobileView: false
                 };
             }
 
@@ -331,7 +427,7 @@
             renderContent() {
                 this.els.title.textContent = this.config.title;
                 this.els.introTexts.forEach((el, i) => { el.textContent = this.config.texts[i] || ''; });
-                
+
                 this.els.timeline.innerHTML = this.config.events.map(e => {
                     const altText = e.alt || e.name.replace(/<br>/g, ' ');
                     const imageHTML = `<img src="${e.image}" alt="${altText}" loading="lazy" decoding="async" onerror="this.parentElement.innerHTML = '<span class=\\'icon\\'>${e.icon || '🎉'}</span>';">`;
@@ -359,6 +455,136 @@
                         this.root.appendChild(styleSheet);
                     }
                     styleSheet.innerText = `.${this.root.className.replace(/ /g, '.')} .LTB-item { width: calc(100% / ${numEvents} - 2vw); }`;
+                }
+            }
+
+            setupMediaQuery() {
+                if (typeof window.matchMedia !== 'function') return;
+                this.mediaQuery = window.matchMedia('(max-width: 768px)');
+                this.state.isMobileView = this.mediaQuery.matches;
+                this.handleMediaChange = (event) => {
+                    this.state.isMobileView = event.matches;
+                    if (event.matches) {
+                        this.activateMobileMode();
+                    } else {
+                        this.resetDesktopMode();
+                    }
+                };
+
+                if (this.mediaQuery.addEventListener) {
+                    this.mediaQuery.addEventListener('change', this.handleMediaChange);
+                } else if (this.mediaQuery.addListener) {
+                    this.mediaQuery.addListener(this.handleMediaChange);
+                }
+            }
+
+            activateMobileMode() {
+                this.teardownDesktopAnimation();
+                if (this.intersectionObserver) {
+                    this.intersectionObserver.disconnect();
+                    this.intersectionObserver = null;
+                }
+                this.state.animationStarted = true;
+                this.state.isMobileView = true;
+                this.root.classList.add('LTB-mobile', 'LTB-ready');
+                this.root.style.height = 'auto';
+
+                if (this.els.intro) {
+                    this.els.intro.classList.add('hide');
+                }
+                if (this.els.timeline) {
+                    this.els.timeline.classList.add('show-line');
+                }
+
+                if (this.els.camera) {
+                    this.els.camera.style.transform = 'none';
+                    this.els.camera.style.left = 'auto';
+                    this.els.camera.style.top = 'auto';
+                }
+                if (this.els.auxiliar) {
+                    this.els.auxiliar.style.transform = 'none';
+                }
+                if (this.els.title) {
+                    this.els.title.style.opacity = '1';
+                    this.els.title.style.visibility = 'visible';
+                    this.els.title.style.color = getComputedStyle(this.root).getPropertyValue('--LTB-primary') || '#d85c8a';
+                }
+
+                this.root.querySelectorAll('.LTB-item').forEach(item => {
+                    item.style.opacity = '1';
+                    item.style.visibility = 'visible';
+                    item.style.removeProperty('left');
+                    item.style.transform = 'none';
+                });
+
+                this.root.querySelectorAll('.LTB-info').forEach(info => {
+                    info.style.removeProperty('color');
+                });
+            }
+
+            resetDesktopMode() {
+                if (this.intersectionObserver) {
+                    this.intersectionObserver.disconnect();
+                    this.intersectionObserver = null;
+                }
+                this.teardownDesktopAnimation();
+                this.state.isMobileView = false;
+                this.root.classList.remove('LTB-mobile');
+                this.root.classList.remove('LTB-ready');
+                this.root.style.height = this.config.scrollHeight;
+
+                if (this.els.intro) {
+                    this.els.intro.classList.remove('hide');
+                }
+                if (this.els.timeline) {
+                    this.els.timeline.classList.remove('show-line');
+                }
+                if (this.els.bg) {
+                    this.els.bg.style.background = '';
+                }
+
+                if (this.els.camera) {
+                    this.els.camera.style.transform = '';
+                    this.els.camera.style.left = '';
+                    this.els.camera.style.top = '';
+                }
+                if (this.els.auxiliar) {
+                    this.els.auxiliar.style.transform = '';
+                }
+                if (this.els.title) {
+                    this.els.title.style.opacity = '';
+                    this.els.title.style.visibility = '';
+                    this.els.title.style.color = '';
+                }
+
+                this.root.querySelectorAll('.LTB-item').forEach(item => {
+                    item.style.opacity = '0';
+                    item.style.visibility = 'hidden';
+                    item.style.removeProperty('left');
+                    item.style.transform = '';
+                });
+
+                this.root.querySelectorAll('.LTB-info').forEach(info => {
+                    info.style.removeProperty('color');
+                });
+
+                this.state.animationStarted = false;
+                this.state.gsapReady = false;
+
+                if (this.state.reducedMotion) {
+                    this.showFinalState();
+                } else {
+                    this.initObserver();
+                }
+            }
+
+            teardownDesktopAnimation() {
+                if (this.state.mainTimeline) {
+                    this.state.mainTimeline.kill();
+                    this.state.mainTimeline = null;
+                }
+                if (window.ScrollTrigger && typeof window.ScrollTrigger.getAll === 'function') {
+                    window.ScrollTrigger.getAll().forEach(trigger => trigger.kill());
                 }
             }
             
@@ -515,12 +741,16 @@
             }
             
             initObserver() {
+                if (this.intersectionObserver) {
+                    this.intersectionObserver.disconnect();
+                }
                 const observer = new IntersectionObserver((entries) => {
                     entries.forEach(entry => {
                         if (entry.isIntersecting && !this.state.animationStarted) {
                             this.state.animationStarted = true;
                             this.root.classList.add('LTB-ready');
                             observer.disconnect();
+                            this.intersectionObserver = null;
 
                             this.loadGSAP().then(() => {
                                 this.state.gsapReady = true;
@@ -539,6 +769,7 @@
                     });
                 }, { threshold: 0.1 });
                 observer.observe(this.root);
+                this.intersectionObserver = observer;
             }
             
             positionDesktopItems() {
@@ -580,9 +811,18 @@
             
             destroy() {
                 window.removeEventListener("resize", this.handleResize);
-                if (this.state.mainTimeline) {
-                    this.state.mainTimeline.kill();
+                if (this.mediaQuery && this.handleMediaChange) {
+                    if (this.mediaQuery.removeEventListener) {
+                        this.mediaQuery.removeEventListener('change', this.handleMediaChange);
+                    } else if (this.mediaQuery.removeListener) {
+                        this.mediaQuery.removeListener(this.handleMediaChange);
+                    }
                 }
+                if (this.intersectionObserver) {
+                    this.intersectionObserver.disconnect();
+                    this.intersectionObserver = null;
+                }
+                this.teardownDesktopAnimation();
             }
         }
 
